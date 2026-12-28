@@ -377,3 +377,11 @@ article {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px 16p
 .request-actions form button {margin-right:8px}
 .request-actions p {font-size:14px}
 @media(max-width:540px){article{grid-template-columns:36px minmax(0,1fr);padding:14px}.amount{text-align:left}.budget-label{display:inline;margin-right:7px}}
+
+.remove-quote {
+  background: transparent;
+  color: #934532;
+  border: 0;
+  padding: 5px 8px;
+  text-decoration: underline;
+}

@@ -29,9 +29,14 @@ function validate(body) {
 export function api(db) {
   const router = express.Router();
   router.use(express.json({ limit: "16kb" }));
+  router.delete("/quotes/:id", async (req, res) => {
+    const [removed] = await db.delete(quotes).where(eq(quotes.id, Number(req.params.id))).returning({id:quotes.id});
+    if (!removed) return res.status(404).json({message:"Quote no longer exists."});
+    res.sendStatus(204);
+  });
   router.param("id", (req, res, next, id) => {
     if (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647)
-      return res.status(400).json({message: "Invalid request ID."});
+      return res.status(400).json({message: "Invalid ID."});
     next();
   });
   router.post("/requests/:id/quotes", async (req, res) => {
@@ -75,7 +80,7 @@ export function api(db) {
       .select({
         ...getTableColumns(requests),
         quoteCount: count(quotes.id),
-        quoteAmounts: sql`coalesce(json_agg(${quotes.amount}::text order by ${quotes.id})
+        quotes: sql`coalesce(json_agg(json_build_object('id', ${quotes.id}, 'amount', ${quotes.amount}::text) order by ${quotes.id})
           filter (where ${quotes.id} is not null), '[]'::json)`,
       })
       .from(requests)
@@ -83,7 +88,7 @@ export function api(db) {
       .where(category ? eq(requests.category, category) : undefined)
       .groupBy(requests.id)
       .orderBy(desc(requests.createdAt), desc(requests.id));
-    res.json(rows);
+    res.json(rows.map(row => ({...row, quoteAmounts:row.quotes.map(quote => quote.amount)})));
   });
   router.post("/requests", async (req, res) => {
     const { value, errors } = validate(req.body);
@@ -92,7 +97,7 @@ export function api(db) {
         .status(422)
         .json({ message: "Check the highlighted fields.", errors });
     const [row] = await db.insert(requests).values(value).returning();
-    res.status(201).json({ ...row, quoteCount: 0, quoteAmounts: [] });
+    res.status(201).json({ ...row, quoteCount: 0, quoteAmounts: [], quotes: [] });
   });
   router.use((err, req, res, next) => {
     if (err.type === "entity.parse.failed")

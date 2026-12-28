@@ -93,3 +93,16 @@ test("workers can quote below, at, or above the customer offer", async () => {
   const [updated] = await (await fetch(base + "?category=Moving")).json();
   assert.deepEqual(updated.quoteAmounts,["300.00","350.00","250.00","300.00","350.00"]);
 });
+
+test("deletes one of two equal offers and preserves the request", async () => {
+  const job = await (await post({title:"Move boxes", category:"Moving", budget:"300", city:"Dubai"})).json();
+  const submit = () => fetch(base + "/" + job.id + "/quotes", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({amount:250})});
+  const first = await (await submit()).json();
+  const second = await (await submit()).json();
+  const remove = id => fetch(new URL("/api/quotes/" + id, base), {method:"DELETE"});
+  assert.equal((await remove(first.id)).status,204);
+  const saved = (await (await fetch(base)).json()).find(row => row.id === job.id);
+  assert.deepEqual(saved.quotes,[{id:second.id,amount:"250.00"}]);
+  assert.equal(saved.quoteCount,1);
+  assert.equal((await remove(first.id)).status,404);
+});

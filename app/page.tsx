@@ -11,7 +11,7 @@ type Entry = {
   budget: string;
   city: string;
   quoteCount: number;
-  quoteAmounts: string[];
+  quotes: {id:number; amount:string}[];
 };
 type Fields = Record<string, string>;
 const currency = new Intl.NumberFormat("en-AE", { maximumFractionDigits: 2 });
@@ -34,6 +34,16 @@ export default function Board() {
   const [saving, setSaving] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
   const titleInput = useRef<HTMLInputElement>(null);
+  async function removeQuote(id:number, amount:string, title:string) {
+    if (!window.confirm("Delete the AED " + amount + " quote for “" + title + "”?")) return;
+    try {
+      const response = await fetch("/api/quotes/" + id, {method:"DELETE"});
+      if (!response.ok && response.status !== 404) throw new Error();
+      refresh(n => n + 1);
+    } catch {
+      window.alert("Could not delete the quote. Please try again.");
+    }
+  }
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
@@ -187,8 +197,10 @@ export default function Board() {
                           <details className="quotes">
                             <summary>View {row.quoteCount} {row.quoteCount === 1 ? "quote" : "quotes"}</summary>
                             <ul>
-                              {row.quoteAmounts.map((amount, index) => (
-                                <li key={index}>Worker quote {index + 1} · AED {currency.format(Number(amount))}</li>
+                              {row.quotes.map((quote, index) => (
+                                <li key={quote.id}>Worker quote {index + 1} · AED {currency.format(Number(quote.amount))}{" "}
+                                  <button className="remove-quote" onClick={() => removeQuote(quote.id, quote.amount, row.title)}>Delete quote</button>
+                                </li>
                               ))}
                             </ul>
                           </details>
