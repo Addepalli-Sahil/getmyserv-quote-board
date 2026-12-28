@@ -50,13 +50,13 @@ export function installAccounts(router, db) {
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
       email.length > 254 ||
       typeof password !== "string" ||
-      password.length < 10 ||
+      password.length < 8 ||
       password.length > 128
     )
       return res
         .status(422)
         .json({
-          message: "Enter an email and a password of 10 to 128 characters.",
+          message: "Enter an email and a password of 8 to 128 characters.",
         });
     let account;
     if (req.path === "/register") {

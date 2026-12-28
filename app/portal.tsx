@@ -64,9 +64,9 @@ export default function Portal() {
             name="password"
             type="password"
             required
-            minLength={10}
+            minLength={8}
             maxLength={128}
-            placeholder="At least 10 characters"
+            placeholder="At least 8 characters"
             autoComplete={register ? "new-password" : "current-password"}
           />
         </label>

@@ -264,3 +264,13 @@ test("login checks credentials and logout invalidates the session", async () => 
   await fetch(new URL("/api/logout", base), { method: "POST", headers });
   assert.equal(await session(), null);
 });
+
+test("eight-character passwords work for registration and login", async () => {
+  const submit = (route, password) => fetch(new URL("/api/" + route, base), {
+    method: "POST", headers: json,
+    body: JSON.stringify({ email: "boundary@example.test", role: "worker", password }),
+  });
+  assert.equal((await submit("register", "1234567")).status, 422);
+  assert.equal((await submit("register", "12345678")).status, 200);
+  assert.equal((await submit("login", "12345678")).status, 200);
+});
