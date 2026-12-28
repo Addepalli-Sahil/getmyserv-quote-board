@@ -63,7 +63,7 @@ test("filters categories and counts actual linked quotes", async () => {
   assert.equal(rows.length, 1);
   assert.equal(rows[0].category, "Cleaning");
   assert.equal(rows[0].quoteCount, 2);
-  assert.deepEqual(rows[0].quoteAmounts, ["560.00", "650.00"]);
+  assert.deepEqual(rows[0].quoteAmounts, ["700.00", "750.00"]);
   assert.equal((await fetch(base + "?category=unknown")).status, 400);
 });
 
