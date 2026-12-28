@@ -81,14 +81,15 @@ test("corrects the budget while preserving quotes, then deletes the request", as
   assert.equal((await fetch(url,{method:"DELETE"})).status,404);
 });
 
-test("workers can match or increase the customer offer", async () => {
+test("workers can quote below, at, or above the customer offer", async () => {
   const [job] = await (await fetch(base + "?category=Moving")).json();
   const quote = amount => fetch(base + "/" + job.id + "/quotes", {
     method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({amount})
   });
-  assert.equal((await quote(250)).status,422);
+  assert.equal((await quote(0)).status,422);
+  assert.equal((await quote(250)).status,201);
   assert.equal((await quote(300)).status,201);
   assert.equal((await quote(350)).status,201);
   const [updated] = await (await fetch(base + "?category=Moving")).json();
-  assert.deepEqual(updated.quoteAmounts,["300.00","350.00","300.00","350.00"]);
+  assert.deepEqual(updated.quoteAmounts,["300.00","350.00","250.00","300.00","350.00"]);
 });

@@ -41,8 +41,6 @@ export function api(db) {
     const result = await db.transaction(async tx => {
       const [request] = await tx.select().from(requests).where(eq(requests.id, id)).for("update");
       if (!request) return {status:404, body:{message:"Request no longer exists."}};
-      if (Number(value.budget) < Number(request.budget))
-        return {status:422, body:{message:"Quote at least the customer's offer of AED " + request.budget + "."}};
       const [quote] = await tx.insert(quotes).values({requestId:id, amount:value.budget}).returning();
       return {status:201, body:quote};
     });

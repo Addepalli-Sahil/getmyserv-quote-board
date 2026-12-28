@@ -77,5 +77,5 @@ Choose **Edit budget** on a card to correct its AED amount. Existing offers stay
 
 ## Worker quotes
 
-Choose **Quote this job** to submit a price. The form starts at the customer's current offer. A worker may match it or ask for more. The API enforces this rule on POST `/api/requests/:id/quotes` with a JSON amount field. Editing a budget preserves previously submitted quotes.
+Choose **Quote this job** to submit a price. The form starts at the customer's current offer. Workers can enter a lower or higher price, or match the offer. Submit the amount to POST `/api/requests/:id/quotes` in the JSON amount field. Editing a budget preserves previously submitted quotes.
 
