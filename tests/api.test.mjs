@@ -66,3 +66,17 @@ test("filters categories and counts actual linked quotes", async () => {
   assert.deepEqual(rows[0].quoteAmounts, ["600.00", "625.00"]);
   assert.equal((await fetch(base + "?category=unknown")).status, 400);
 });
+
+test("corrects the budget while preserving quotes, then deletes the request", async () => {
+  const [row] = await (await fetch(base + "?category=Cleaning")).json();
+  const url = base + "/" + row.id;
+  const patch = budget => fetch(url, {method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify({budget})});
+  assert.equal((await patch("-1")).status,422);
+  assert.equal((await patch("750")).status,200);
+  const [changed] = await (await fetch(base + "?category=Cleaning")).json();
+  assert.equal(changed.budget,"750.00");
+  assert.deepEqual(changed.quoteAmounts,row.quoteAmounts);
+  assert.equal((await fetch(url,{method:"DELETE"})).status,204);
+  assert.deepEqual(await (await fetch(base + "?category=Cleaning")).json(),[]);
+  assert.equal((await fetch(url,{method:"DELETE"})).status,404);
+});

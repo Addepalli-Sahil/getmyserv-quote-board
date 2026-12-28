@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import categories from "../shared/categories.json";
+import RequestActions from "./request-actions";
 
 type Entry = {
   id: number;
@@ -125,7 +126,6 @@ export default function Board() {
       <main className="wrap" id="board">
         <section className="hero">
           <div>
-            <span className="eyebrow">SERVICE MARKETPLACE</span>
             <h1>
               Request board<span>.</span>
             </h1>
@@ -196,8 +196,11 @@ export default function Board() {
                       </div>
                     </div>
                     <strong className="amount">
+                      <span className="budget-label">Customer budget</span>
                       <small>AED</small> {currency.format(Number(row.budget))}
                     </strong>
+                    <RequestActions id={row.id} budget={row.budget} title={row.title}
+                      onSaved={() => refresh(n => n + 1)} />
                   </article>
                 ))
               )}

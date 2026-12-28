@@ -1,4 +1,4 @@
-# Quote Desk
+﻿# Quote Desk
 
 A mobile-friendly board for requesting local services in the UAE. Browse requests, filter by service category, and post a title, budget in AED, category, and city. Six fictional requests show how the board handles zero, one, or several quotes.
 
@@ -61,8 +61,16 @@ npm run build
 npm run typecheck
 ```
 
-Three integration tests start Express on a temporary port and exercise an isolated in-memory PostgreSQL database. They check successful creation and listing, field validation without a database write, and category filtering with the correct quote count.
+Four integration tests start Express on a temporary port and exercise an isolated in-memory PostgreSQL database. They check successful creation and listing, field validation without a database write, and category filtering with the correct quote count.
 
 ## AI disclosure
 
 OpenAI Codex assisted with the interface, API, database setup, sample data, automated tests, documentation, and browser verification.
+
+## Correct or remove a request
+
+Choose **Edit budget** on a card to correct its AED amount. Existing offers stay attached. Choose **Delete** and confirm to permanently remove the request and its quotes. This shared sample board has no account-based ownership checks.
+
+- PATCH `/api/requests/:id` accepts a JSON object with a budget field.
+- DELETE `/api/requests/:id` removes the request and linked quotes together and returns HTTP 204.
+

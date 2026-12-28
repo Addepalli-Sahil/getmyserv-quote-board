@@ -29,6 +29,32 @@ function validate(body) {
 export function api(db) {
   const router = express.Router();
   router.use(express.json({ limit: "16kb" }));
+  router.param("id", (req, res, next, id) => {
+    if (!/^[1-9]\d*$/.test(id) || Number(id) > 2147483647)
+      return res.status(400).json({message: "Invalid request ID."});
+    next();
+  });
+  router.patch("/requests/:id", async (req, res) => {
+    const { value, errors } = validate(req.body);
+    if (errors.budget) return res.status(422).json({message: errors.budget});
+    const [row] = await db.update(requests).set({budget: value.budget})
+      .where(eq(requests.id, Number(req.params.id))).returning();
+    if (!row) return res.status(404).json({message: "Request no longer exists."});
+    res.json(row);
+  });
+  router.delete("/requests/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    const deleted = await db.transaction(async tx => {
+      const [row] = await tx.select({id: requests.id}).from(requests)
+        .where(eq(requests.id, id)).for("update");
+      if (!row) return false;
+      await tx.delete(quotes).where(eq(quotes.requestId, id));
+      await tx.delete(requests).where(eq(requests.id, id));
+      return true;
+    });
+    if (!deleted) return res.status(404).json({message: "Request no longer exists."});
+    res.sendStatus(204);
+  });
   router.get("/requests", async (req, res) => {
     const category = req.query.category;
     if (category !== undefined && !categories.includes(category))

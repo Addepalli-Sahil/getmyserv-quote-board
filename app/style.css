@@ -356,3 +356,24 @@ input::placeholder {
   margin: 8px 0 0;
   line-height: 1.8;
 }
+
+/* Request workspace */
+body {background:#faf7f1;color:#292e32}
+header {background:#253646}
+.hero {padding:36px 0 30px}
+.hero h1 {color:#263748;font-size:clamp(48px,6vw,74px)}
+.hero h1 span {color:#b15b38}
+.jump {background:#f4decb;color:#713b26}
+aside {background:#fffaf3;border-color:#ded5c8;border-top:4px solid #b56642}
+.submit {background:#284655}
+article {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px 16px;border-color:#dfdbd2;padding:18px 20px}
+.amount {text-align:right}
+.budget-label {display:block;color:#626767;font:normal 12px/1.6 Arial}
+.request-actions {grid-column:2/-1;display:flex;gap:10px;align-items:center;border-top:1px solid #ece7df;padding-top:9px}
+.request-actions button {background:transparent;border:1px solid #d7d9d7;border-radius:6px;color:#344c56;padding:6px 10px;font-size:13px}
+.request-actions button:hover {background:#f2f1ec}
+.request-actions .danger {color:#934532}
+.request-actions form {width:100%}
+.request-actions form button {margin-right:8px}
+.request-actions p {font-size:14px}
+@media(max-width:540px){article{grid-template-columns:36px minmax(0,1fr);padding:14px}.amount{text-align:left}.budget-label{display:inline;margin-right:7px}}
