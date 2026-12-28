@@ -274,3 +274,16 @@ test("eight-character passwords work for registration and login", async () => {
   assert.equal((await submit("register", "12345678")).status, 200);
   assert.equal((await submit("login", "12345678")).status, 200);
 });
+
+test("workers can quote a pre-existing job and other workers cannot see the bid", async () => {
+  const list = async cookie => (await fetch(base, { headers: { cookie } })).json();
+  const job = (await list(worker)).find(row => row.customerId === null);
+  const bid = await fetch(base + "/" + job.id + "/quotes", {
+    method: "POST", headers: {...json, cookie: worker}, body: JSON.stringify({amount: 330})
+  });
+  assert.equal(bid.status, 201);
+  const quote = await bid.json();
+  assert.ok((await list(worker)).find(row => row.id === job.id).quotes.some(q => q.id === quote.id));
+  const rival = await register("worker","privacy-worker@example.test");
+  assert.deepEqual((await list(rival)).find(row => row.id === job.id).quotes, []);
+});

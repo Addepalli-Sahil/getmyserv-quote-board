@@ -259,9 +259,7 @@ export default function Board() {
                         <span className="category">{row.category}</span>
                         <h3>{row.title}</h3>
                         <div className="state">
-                          {!row.customerId
-                            ? "Sample request"
-                            : row.awarded
+                          {row.awarded
                               ? winner?.workerId === account?.id
                                 ? "You got this job"
                                 : "Job awarded"
@@ -337,7 +335,7 @@ export default function Board() {
                         <span className="budget-label">Customer offer</span>
                         <small>AED</small> {currency.format(Number(row.budget))}
                       </strong>
-                      {!row.awarded && row.customerId && (own || worker) && (
+                      {!row.awarded && (own || worker) && (
                         <RequestActions
                           worker={worker}
                           id={row.id}

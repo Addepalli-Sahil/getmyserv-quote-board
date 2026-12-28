@@ -6,7 +6,7 @@ A mobile-friendly board for requesting local services in the UAE. Browse request
 
 Use **Create account** with a fictional email and a password of 8–128 characters. Choose Customer to post a job. In a private browser window, register a Worker with a different sample email. Quote the new job, then refresh the customer window and expand the quotes. Choose **Accept quote** to award the job. Refresh **My quotes** in the worker window to see the result. Awarding a job closes it to further bids and edits.
 
-Sign in to browse the board. Only the posting customer can review all bids. Workers can review their own submissions in My quotes. Pre-existing jobs without account ownership are read-only examples. Use sample data only. Sessions use an HTTP-only cookie for seven days. Set SECURE_COOKIES=true behind an HTTPS reverse proxy.
+Sign in to browse the board. Only the posting customer can review all bids. Workers can review their own submissions in My quotes. Workers can also quote pre-existing open jobs. Only jobs with a posting customer can be awarded. Use sample data only. Sessions use an HTTP-only cookie for seven days. Set SECURE_COOKIES=true behind an HTTPS reverse proxy.
 
 ## Run locally
 

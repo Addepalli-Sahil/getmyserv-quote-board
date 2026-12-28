@@ -99,10 +99,10 @@ export function api(db) {
         .select()
         .from(quotes)
         .where(and(eq(quotes.requestId, id), eq(quotes.accepted, true)));
-      if (winner || !request.customerId)
+      if (winner)
         return {
           status: 409,
-          body: { message: "This job is closed or sample-only." },
+          body: { message: "This job has already been awarded." },
         };
       const [quote] = await tx
         .insert(quotes)
