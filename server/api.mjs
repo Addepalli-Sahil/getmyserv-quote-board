@@ -159,15 +159,16 @@ export function api(db) {
     res.sendStatus(204);
   });
   router.get("/requests", async (req, res) => {
+    if (!req.account) return res.status(401).json({message:"Sign in to view jobs."});
     const category = req.query.category;
     if (category !== undefined && !categories.includes(category))
       return res.status(400).json({ message: "Choose a valid category." });
     const rows = await db
       .select({
         ...getTableColumns(requests),
-        quoteCount: count(quotes.id),
+        awarded: sql`coalesce(bool_or(${quotes.accepted}), false)`,
         quotes: sql`coalesce(json_agg(json_build_object('id', ${quotes.id}, 'amount', ${quotes.amount}::text, 'workerId', ${quotes.workerId}, 'accepted', ${quotes.accepted}) order by ${quotes.id})
-          filter (where ${quotes.id} is not null), '[]'::json)`,
+          filter (where ${quotes.id} is not null and (requests.customer_id = ${req.account.id} or quotes.worker_id = ${req.account.id})), '[]'::json)`,
       })
       .from(requests)
       .leftJoin(quotes, eq(quotes.requestId, requests.id))
@@ -177,6 +178,7 @@ export function api(db) {
     res.json(
       rows.map((row) => ({
         ...row,
+        quoteCount: row.quotes.length,
         quoteAmounts: row.quotes.map((quote) => quote.amount),
       })),
     );
@@ -193,7 +195,7 @@ export function api(db) {
       .returning();
     res
       .status(201)
-      .json({ ...row, quoteCount: 0, quoteAmounts: [], quotes: [] });
+      .json({ ...row, awarded: false, quoteCount: 0, quoteAmounts: [], quotes: [] });
   });
   router.use((err, req, res, next) => {
     if (err.type === "entity.parse.failed")

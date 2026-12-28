@@ -11,6 +11,7 @@ type Entry = {
   category: string;
   budget: string;
   city: string;
+  awarded: boolean;
   quoteCount: number;
   customerId: number | null;
   quotes: {
@@ -82,6 +83,7 @@ export default function Board() {
     }
   }
   useEffect(() => {
+    if (!account) return;
     const controller = new AbortController();
     setLoading(true);
     setListError("");
@@ -105,7 +107,7 @@ export default function Board() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [filter, revision]);
+  }, [account, filter, revision]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -161,6 +163,7 @@ export default function Board() {
       )
     );
   }
+  if (!account) return <main className="wrap" style={{maxWidth:440,paddingTop:48}}><h1>Quote Desk</h1><Portal /></main>;
   return (
     <>
       <header>
@@ -258,8 +261,8 @@ export default function Board() {
                         <div className="state">
                           {!row.customerId
                             ? "Sample request"
-                            : winner
-                              ? winner.workerId === account?.id
+                            : row.awarded
+                              ? winner?.workerId === account?.id
                                 ? "You got this job"
                                 : "Job awarded"
                               : own
@@ -269,7 +272,7 @@ export default function Board() {
                         <div className="meta">
                           <span>{row.city}</span>
                           <i />{" "}
-                          {row.quoteCount === 0 ? (
+                          {!own && !(worker && mine) ? null : row.quoteCount === 0 ? (
                             <span>No quotes yet</span>
                           ) : (
                             <details className="quotes">
@@ -334,7 +337,7 @@ export default function Board() {
                         <span className="budget-label">Customer offer</span>
                         <small>AED</small> {currency.format(Number(row.budget))}
                       </strong>
-                      {!winner && row.customerId && (own || worker) && (
+                      {!row.awarded && row.customerId && (own || worker) && (
                         <RequestActions
                           worker={worker}
                           id={row.id}

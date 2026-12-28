@@ -30,6 +30,7 @@ after(async () => {
   if (server) await new Promise((resolve) => server.close(resolve));
   await database?.close();
 });
+function list(url) { return fetch(url,{headers:{cookie:customer}}); }
 function post(body) {
   return fetch(base, {
     method: "POST",
@@ -51,10 +52,10 @@ test("creates a request, trims text and lists the new entry first with zero quot
   assert.equal(row.budget, "450.75");
   assert.equal(row.quoteCount, 0);
   assert.deepEqual(row.quoteAmounts, []);
-  assert.deepEqual((await (await fetch(base)).json())[0], row);
+  assert.deepEqual((await (await list(base)).json())[0], row);
 });
 test("rejects wrong fields and excess precision without inserting a row", async () => {
-  const beforeRows = await (await fetch(base)).json();
+  const beforeRows = await (await list(base)).json();
   const response = await post({
     title: " ",
     category: "Unknown",
@@ -68,15 +69,15 @@ test("rejects wrong fields and excess precision without inserting a row", async 
     "city",
     "title",
   ]);
-  assert.equal((await (await fetch(base)).json()).length, beforeRows.length);
+  assert.equal((await (await list(base)).json()).length, beforeRows.length);
 });
 test("filters categories and counts actual linked quotes", async () => {
-  const rows = await (await fetch(base + "?category=Cleaning")).json();
+  const rows = await (await list(base + "?category=Cleaning")).json();
   assert.equal(rows.length, 1);
   assert.equal(rows[0].category, "Cleaning");
-  assert.equal(rows[0].quoteCount, 2);
-  assert.deepEqual(rows[0].quoteAmounts, ["700.00", "750.00"]);
-  assert.equal((await fetch(base + "?category=unknown")).status, 400);
+  assert.equal(rows[0].quoteCount, 0);
+  assert.deepEqual(rows[0].quoteAmounts, []);
+  assert.equal((await list(base + "?category=unknown")).status, 400);
 });
 
 test("corrects the budget while preserving quotes, then deletes the request", async () => {
@@ -102,7 +103,7 @@ test("corrects the budget while preserving quotes, then deletes the request", as
     });
   assert.equal((await patch("-1")).status, 422);
   assert.equal((await patch("750")).status, 200);
-  const [changed] = await (await fetch(base + "?category=Cleaning")).json();
+  const [changed] = await (await list(base + "?category=Cleaning")).json();
   assert.equal(changed.budget, "750.00");
   assert.deepEqual(changed.quoteAmounts, ["575.00"]);
   assert.equal(
@@ -111,7 +112,7 @@ test("corrects the budget while preserving quotes, then deletes the request", as
     204,
   );
   assert.equal(
-    (await (await fetch(base)).json()).some((item) => item.id === row.id),
+    (await (await list(base)).json()).some((item) => item.id === row.id),
     false,
   );
   assert.equal(
@@ -140,7 +141,7 @@ test("workers can quote below, at, or above the customer offer", async () => {
   assert.equal((await quote(250)).status, 201);
   assert.equal((await quote(300)).status, 201);
   assert.equal((await quote(350)).status, 201);
-  const [updated] = await (await fetch(base + "?category=Moving")).json();
+  const [updated] = await (await list(base + "?category=Moving")).json();
   assert.deepEqual(updated.quoteAmounts, [
     ...job.quoteAmounts,
     "250.00",
@@ -172,7 +173,7 @@ test("deletes one of two equal offers and preserves the request", async () => {
       headers: { cookie: worker },
     });
   assert.equal((await remove(first.id)).status, 204);
-  const saved = (await (await fetch(base)).json()).find(
+  const saved = (await (await list(base)).json()).find(
     (row) => row.id === job.id,
   );
   assert.deepEqual(saved.quotes, [
@@ -232,10 +233,17 @@ test("only the owner can award a job and only the worker can withdraw their own 
       .status,
     404,
   );
-  const saved = (await (await fetch(base)).json()).find(
+  const saved = (await (await list(base)).json()).find(
     (item) => item.id === job.id,
   );
   assert.equal(saved.quotes[0].accepted, true);
+  assert.equal((await fetch(base)).status,401);
+  for (const cookie of [other,rival,worker]) {
+    const rows=await (await fetch(base,{headers:{cookie}})).json();
+    const visible=rows.find(row=>row.id===job.id);
+    assert.equal(visible.quotes.length,cookie===worker?1:0);
+    assert.equal(visible.quoteAmounts.length,visible.quotes.length);
+  }
 });
 
 test("login checks credentials and logout invalidates the session", async () => {
