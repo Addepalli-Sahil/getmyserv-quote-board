@@ -30,7 +30,6 @@ const examples = [
   ],
   ["Mount two supplied shelves in a home office", "Maintenance", "160", "Ajman", []],
   ["Photograph a community market for three hours", "Events", "1300", "Dubai", [1400, 1500]],
-  ["Move a washing machine from Dubai to Sharjah", "Moving", "300", "Dubai", [325, 350]],
 ];
 
 export async function openDatabase({ url, directory, seed = true } = {}) {

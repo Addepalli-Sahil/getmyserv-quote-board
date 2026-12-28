@@ -1,6 +1,6 @@
 # Quote Desk
 
-A mobile-friendly board for requesting local services in the UAE. Browse requests, filter by service category, and post a title, budget in AED, category, and city. Six fictional requests show how the board handles zero, one, or several quotes.
+A mobile-friendly board for requesting local services in the UAE. Browse requests, filter by service category, and post a title, budget in AED, category, and city. Five fictional requests show how the board handles zero, one, or several quotes.
 
 ## Try both account types
 
