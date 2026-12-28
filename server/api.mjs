@@ -34,6 +34,20 @@ export function api(db) {
       return res.status(400).json({message: "Invalid request ID."});
     next();
   });
+  router.post("/requests/:id/quotes", async (req, res) => {
+    const { value, errors } = validate({budget: req.body?.amount});
+    if (errors.budget) return res.status(422).json({message: errors.budget});
+    const id = Number(req.params.id);
+    const result = await db.transaction(async tx => {
+      const [request] = await tx.select().from(requests).where(eq(requests.id, id)).for("update");
+      if (!request) return {status:404, body:{message:"Request no longer exists."}};
+      if (Number(value.budget) < Number(request.budget))
+        return {status:422, body:{message:"Quote at least the customer's offer of AED " + request.budget + "."}};
+      const [quote] = await tx.insert(quotes).values({requestId:id, amount:value.budget}).returning();
+      return {status:201, body:quote};
+    });
+    res.status(result.status).json(result.body);
+  });
   router.patch("/requests/:id", async (req, res) => {
     const { value, errors } = validate(req.body);
     if (errors.budget) return res.status(422).json({message: errors.budget});

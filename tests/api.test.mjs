@@ -63,7 +63,7 @@ test("filters categories and counts actual linked quotes", async () => {
   assert.equal(rows.length, 1);
   assert.equal(rows[0].category, "Cleaning");
   assert.equal(rows[0].quoteCount, 2);
-  assert.deepEqual(rows[0].quoteAmounts, ["600.00", "625.00"]);
+  assert.deepEqual(rows[0].quoteAmounts, ["650.00", "700.00"]);
   assert.equal((await fetch(base + "?category=unknown")).status, 400);
 });
 
@@ -79,4 +79,16 @@ test("corrects the budget while preserving quotes, then deletes the request", as
   assert.equal((await fetch(url,{method:"DELETE"})).status,204);
   assert.deepEqual(await (await fetch(base + "?category=Cleaning")).json(),[]);
   assert.equal((await fetch(url,{method:"DELETE"})).status,404);
+});
+
+test("workers can match or increase the customer offer", async () => {
+  const [job] = await (await fetch(base + "?category=Moving")).json();
+  const quote = amount => fetch(base + "/" + job.id + "/quotes", {
+    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({amount})
+  });
+  assert.equal((await quote(250)).status,422);
+  assert.equal((await quote(300)).status,201);
+  assert.equal((await quote(350)).status,201);
+  const [updated] = await (await fetch(base + "?category=Moving")).json();
+  assert.deepEqual(updated.quoteAmounts,["300.00","350.00","300.00","350.00"]);
 });

@@ -188,7 +188,7 @@ export default function Board() {
                             <summary>View {row.quoteCount} {row.quoteCount === 1 ? "quote" : "quotes"}</summary>
                             <ul>
                               {row.quoteAmounts.map((amount, index) => (
-                                <li key={index}>Offer {index + 1} · AED {currency.format(Number(amount))}</li>
+                                <li key={index}>Worker quote {index + 1} · AED {currency.format(Number(amount))}</li>
                               ))}
                             </ul>
                           </details>
@@ -196,7 +196,7 @@ export default function Board() {
                       </div>
                     </div>
                     <strong className="amount">
-                      <span className="budget-label">Customer budget</span>
+                      <span className="budget-label">Customer offer</span>
                       <small>AED</small> {currency.format(Number(row.budget))}
                     </strong>
                     <RequestActions id={row.id} budget={row.budget} title={row.title}
@@ -245,7 +245,7 @@ export default function Board() {
                 {error("category")}
               </label>
               <label>
-                Budget (AED)
+                Your offered budget (AED)
                 <input
                   {...fieldProps("budget")}
                   inputMode="decimal"

@@ -12,25 +12,25 @@ const examples = [
     "Design",
     "2400",
     "Dubai",
-    [2100, 2250, 2400],
+    [2400, 2550, 2700],
   ],
   [
     "Deep clean a two-bedroom apartment",
     "Cleaning",
     "650",
     "Sharjah",
-    [600, 625],
+    [650, 700],
   ],
   [
     "Build a booking page for a studio",
     "Technology",
     "5500",
     "Abu Dhabi",
-    [4900],
+    [5500],
   ],
   ["Install shelving in a home office", "Maintenance", "850", "Ajman", []],
-  ["Photograph a community market", "Events", "1800", "Dubai", [1600, 1750]],
-  ["Move a small office across town", "Moving", "3200", "Abu Dhabi", []],
+  ["Photograph a community market", "Events", "1800", "Dubai", [1800, 1950]],
+  ["Move household appliances", "Moving", "300", "Abu Dhabi", [300, 350]],
 ];
 
 export async function openDatabase({ url, directory, seed = true } = {}) {

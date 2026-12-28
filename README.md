@@ -61,7 +61,7 @@ npm run build
 npm run typecheck
 ```
 
-Four integration tests start Express on a temporary port and exercise an isolated in-memory PostgreSQL database. They check successful creation and listing, field validation without a database write, and category filtering with the correct quote count.
+Five integration tests start Express on a temporary port and exercise an isolated in-memory PostgreSQL database. They check successful creation and listing, field validation without a database write, and category filtering with the correct quote count.
 
 ## AI disclosure
 
@@ -73,4 +73,9 @@ Choose **Edit budget** on a card to correct its AED amount. Existing offers stay
 
 - PATCH `/api/requests/:id` accepts a JSON object with a budget field.
 - DELETE `/api/requests/:id` removes the request and linked quotes together and returns HTTP 204.
+
+
+## Worker quotes
+
+Choose **Quote this job** to submit a price. The form starts at the customer's current offer. A worker may match it or ask for more. The API enforces this rule on POST `/api/requests/:id/quotes` with a JSON amount field. Editing a budget preserves previously submitted quotes.
 
