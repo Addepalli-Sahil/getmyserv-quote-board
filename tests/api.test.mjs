@@ -38,6 +38,7 @@ test("creates a request, trims text and lists the new entry first with zero quot
   assert.equal(row.city, "Dubai");
   assert.equal(row.budget, "450.75");
   assert.equal(row.quoteCount, 0);
+  assert.deepEqual(row.quoteAmounts, []);
   assert.deepEqual((await (await fetch(base)).json())[0], row);
 });
 test("rejects wrong fields and excess precision without inserting a row", async () => {
@@ -62,5 +63,6 @@ test("filters categories and counts actual linked quotes", async () => {
   assert.equal(rows.length, 1);
   assert.equal(rows[0].category, "Cleaning");
   assert.equal(rows[0].quoteCount, 2);
+  assert.deepEqual(rows[0].quoteAmounts, ["600.00", "625.00"]);
   assert.equal((await fetch(base + "?category=unknown")).status, 400);
 });

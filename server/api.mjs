@@ -1,5 +1,5 @@
 import express from "express";
-import { count, desc, eq, getTableColumns } from "drizzle-orm";
+import { count, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import { requests, quotes } from "./schema.mjs";
 import categories from "../shared/categories.json" with { type: "json" };
 
@@ -34,7 +34,12 @@ export function api(db) {
     if (category !== undefined && !categories.includes(category))
       return res.status(400).json({ message: "Choose a valid category." });
     const rows = await db
-      .select({ ...getTableColumns(requests), quoteCount: count(quotes.id) })
+      .select({
+        ...getTableColumns(requests),
+        quoteCount: count(quotes.id),
+        quoteAmounts: sql`coalesce(json_agg(${quotes.amount}::text order by ${quotes.id})
+          filter (where ${quotes.id} is not null), '[]'::json)`,
+      })
       .from(requests)
       .leftJoin(quotes, eq(quotes.requestId, requests.id))
       .where(category ? eq(requests.category, category) : undefined)
@@ -49,7 +54,7 @@ export function api(db) {
         .status(422)
         .json({ message: "Check the highlighted fields.", errors });
     const [row] = await db.insert(requests).values(value).returning();
-    res.status(201).json({ ...row, quoteCount: 0 });
+    res.status(201).json({ ...row, quoteCount: 0, quoteAmounts: [] });
   });
   router.use((err, req, res, next) => {
     if (err.type === "entity.parse.failed")

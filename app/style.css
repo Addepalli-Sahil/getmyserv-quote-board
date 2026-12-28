@@ -343,3 +343,16 @@ input::placeholder {
     scroll-behavior: auto;
   }
 }
+.quotes summary {
+  cursor: pointer;
+  color: #285741;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.quotes ul {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  line-height: 1.8;
+}

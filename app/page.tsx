@@ -10,6 +10,7 @@ type Entry = {
   budget: string;
   city: string;
   quoteCount: number;
+  quoteAmounts: string[];
 };
 type Fields = Record<string, string>;
 const currency = new Intl.NumberFormat("en-AE", { maximumFractionDigits: 2 });
@@ -180,10 +181,18 @@ export default function Board() {
                       <div className="meta">
                         <span>{row.city}</span>
                         <i />{" "}
-                        <span>
-                          {row.quoteCount}{" "}
-                          {row.quoteCount === 1 ? "quote" : "quotes"}
-                        </span>
+                        {row.quoteCount === 0 ? (
+                          <span>No quotes yet</span>
+                        ) : (
+                          <details className="quotes">
+                            <summary>View {row.quoteCount} {row.quoteCount === 1 ? "quote" : "quotes"}</summary>
+                            <ul>
+                              {row.quoteAmounts.map((amount, index) => (
+                                <li key={index}>Offer {index + 1} · AED {currency.format(Number(amount))}</li>
+                              ))}
+                            </ul>
+                          </details>
+                        )}
                       </div>
                     </div>
                     <strong className="amount">
