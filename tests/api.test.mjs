@@ -63,7 +63,7 @@ test("filters categories and counts actual linked quotes", async () => {
   assert.equal(rows.length, 1);
   assert.equal(rows[0].category, "Cleaning");
   assert.equal(rows[0].quoteCount, 2);
-  assert.deepEqual(rows[0].quoteAmounts, ["650.00", "700.00"]);
+  assert.deepEqual(rows[0].quoteAmounts, ["560.00", "650.00"]);
   assert.equal((await fetch(base + "?category=unknown")).status, 400);
 });
 
@@ -91,7 +91,7 @@ test("workers can quote below, at, or above the customer offer", async () => {
   assert.equal((await quote(300)).status,201);
   assert.equal((await quote(350)).status,201);
   const [updated] = await (await fetch(base + "?category=Moving")).json();
-  assert.deepEqual(updated.quoteAmounts,["300.00","350.00","250.00","300.00","350.00"]);
+  assert.deepEqual(updated.quoteAmounts,[...job.quoteAmounts, "250.00", "300.00", "350.00"]);
 });
 
 test("deletes one of two equal offers and preserves the request", async () => {

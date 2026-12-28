@@ -8,29 +8,29 @@ import { requests, quotes } from "./schema.mjs";
 
 const examples = [
   [
-    "Design a café takeaway menu",
+    "Design a two-sided takeaway menu for a café",
     "Design",
-    "2400",
+    "600",
     "Dubai",
-    [2400, 2550, 2700],
+    [450, 550, 650],
   ],
   [
     "Deep clean a two-bedroom apartment",
     "Cleaning",
     "650",
     "Sharjah",
-    [650, 700],
+    [560, 650],
   ],
   [
-    "Build a booking page for a studio",
+    "Build a studio website with online appointment booking",
     "Technology",
-    "5500",
+    "2500",
     "Abu Dhabi",
-    [5500],
+    [2400],
   ],
-  ["Install shelving in a home office", "Maintenance", "850", "Ajman", []],
-  ["Photograph a community market", "Events", "1800", "Dubai", [1800, 1950]],
-  ["Move household appliances", "Moving", "300", "Abu Dhabi", [300, 350]],
+  ["Mount two supplied shelves in a home office", "Maintenance", "160", "Ajman", []],
+  ["Photograph a community market for three hours", "Events", "1300", "Dubai", [1200, 1400]],
+  ["Move a washing machine from Dubai to Sharjah", "Moving", "300", "Dubai", [250, 280]],
 ];
 
 export async function openDatabase({ url, directory, seed = true } = {}) {

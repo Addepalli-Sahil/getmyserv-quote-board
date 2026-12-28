@@ -37,9 +37,9 @@ Send creation requests as `application/json`.
 
 ```json
 {
-  "title": "Design a takeaway menu",
+  "title": "Design a two-sided takeaway menu for a café",
   "category": "Design",
-  "budget": "2400.50",
+  "budget": "600.00",
   "city": "Dubai"
 }
 ```
