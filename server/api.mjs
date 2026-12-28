@@ -1,0 +1,67 @@
+import express from "express";
+import { count, desc, eq, getTableColumns } from "drizzle-orm";
+import { requests, quotes } from "./schema.mjs";
+import categories from "../shared/categories.json" with { type: "json" };
+
+function validate(body) {
+  const value = {};
+  const errors = {};
+  for (const [key, max] of [
+    ["title", 100],
+    ["city", 60],
+  ]) {
+    value[key] = typeof body?.[key] === "string" ? body[key].trim() : "";
+    if (!value[key] || value[key].length > max)
+      errors[key] = "Enter a " + key + " of 1 to " + max + " characters.";
+  }
+  value.category = body?.category;
+  if (!categories.includes(value.category))
+    errors.category = "Choose a service category.";
+  value.budget = ["number", "string"].includes(typeof body?.budget)
+    ? String(body.budget).trim()
+    : "";
+  if (!/^\d{1,8}(\.\d{1,2})?$/.test(value.budget) || Number(value.budget) <= 0)
+    errors.budget =
+      "Enter AED 0.01 to 99,999,999.99, with up to two decimal places.";
+  return { value, errors };
+}
+
+export function api(db) {
+  const router = express.Router();
+  router.use(express.json({ limit: "16kb" }));
+  router.get("/requests", async (req, res) => {
+    const category = req.query.category;
+    if (category !== undefined && !categories.includes(category))
+      return res.status(400).json({ message: "Choose a valid category." });
+    const rows = await db
+      .select({ ...getTableColumns(requests), quoteCount: count(quotes.id) })
+      .from(requests)
+      .leftJoin(quotes, eq(quotes.requestId, requests.id))
+      .where(category ? eq(requests.category, category) : undefined)
+      .groupBy(requests.id)
+      .orderBy(desc(requests.createdAt), desc(requests.id));
+    res.json(rows);
+  });
+  router.post("/requests", async (req, res) => {
+    const { value, errors } = validate(req.body);
+    if (Object.keys(errors).length)
+      return res
+        .status(422)
+        .json({ message: "Check the highlighted fields.", errors });
+    const [row] = await db.insert(requests).values(value).returning();
+    res.status(201).json({ ...row, quoteCount: 0 });
+  });
+  router.use((err, req, res, next) => {
+    if (err.type === "entity.parse.failed")
+      return res.status(400).json({ message: "The JSON body is invalid." });
+    if (err.type === "entity.too.large")
+      return res.status(413).json({ message: "The request is too large." });
+    console.error(err);
+    res
+      .status(500)
+      .json({
+        message: "Unable to access the request board. Please try again.",
+      });
+  });
+  return router;
+}

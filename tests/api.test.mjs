@@ -1,0 +1,66 @@
+import { before, after, test } from "node:test";
+import assert from "node:assert/strict";
+import express from "express";
+import { openDatabase } from "../server/db.mjs";
+import { api } from "../server/api.mjs";
+
+let database, server, base;
+before(async () => {
+  database = await openDatabase();
+  const app = express();
+  app.use("/api", api(database.db));
+  server = await new Promise((resolve) => {
+    const s = app.listen(0, "127.0.0.1", () => resolve(s));
+  });
+  base = "http://127.0.0.1:" + server.address().port + "/api/requests";
+});
+after(async () => {
+  if (server) await new Promise((resolve) => server.close(resolve));
+  await database?.close();
+});
+function post(body) {
+  return fetch(base, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+test("creates a request, trims text and lists the new entry first with zero quotes", async () => {
+  const response = await post({
+    title: "  Sample signage  ",
+    category: "Design",
+    budget: "450.75",
+    city: " Dubai ",
+  });
+  assert.equal(response.status, 201);
+  const row = await response.json();
+  assert.equal(row.title, "Sample signage");
+  assert.equal(row.city, "Dubai");
+  assert.equal(row.budget, "450.75");
+  assert.equal(row.quoteCount, 0);
+  assert.deepEqual((await (await fetch(base)).json())[0], row);
+});
+test("rejects wrong fields and excess precision without inserting a row", async () => {
+  const beforeRows = await (await fetch(base)).json();
+  const response = await post({
+    title: " ",
+    category: "Unknown",
+    city: "",
+    budget: "1.234",
+  });
+  assert.equal(response.status, 422);
+  assert.deepEqual(Object.keys((await response.json()).errors).sort(), [
+    "budget",
+    "category",
+    "city",
+    "title",
+  ]);
+  assert.equal((await (await fetch(base)).json()).length, beforeRows.length);
+});
+test("filters categories and counts actual linked quotes", async () => {
+  const rows = await (await fetch(base + "?category=Cleaning")).json();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].category, "Cleaning");
+  assert.equal(rows[0].quoteCount, 2);
+  assert.equal((await fetch(base + "?category=unknown")).status, 400);
+});
