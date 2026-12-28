@@ -1,6 +1,7 @@
 import {
   pgTable,
   serial,
+  boolean,
   varchar,
   numeric,
   integer,
@@ -9,6 +10,7 @@ import {
 
 export const requests = pgTable("requests", {
   id: serial().primaryKey(),
+  customerId: integer("customer_id"),
   title: varchar({ length: 100 }).notNull(),
   category: varchar({ length: 40 }).notNull(),
   budget: numeric({ precision: 10, scale: 2 }).notNull(),
@@ -22,5 +24,7 @@ export const quotes = pgTable("quotes", {
   requestId: integer("request_id")
     .notNull()
     .references(() => requests.id),
+  workerId: integer("worker_id"),
+  accepted: boolean().notNull().default(false),
   amount: numeric({ precision: 10, scale: 2 }).notNull(),
 });

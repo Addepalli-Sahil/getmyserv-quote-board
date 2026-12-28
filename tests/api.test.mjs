@@ -4,7 +4,17 @@ import express from "express";
 import { openDatabase } from "../server/db.mjs";
 import { api } from "../server/api.mjs";
 
-let database, server, base;
+let database, server, base, customer, worker;
+const json = { "Content-Type": "application/json" };
+async function register(role, email) {
+  const response = await fetch(new URL("/api/register", base), {
+    method: "POST",
+    headers: json,
+    body: JSON.stringify({ email, role, password: "sample-password" }),
+  });
+  assert.equal(response.status, 200);
+  return response.headers.get("set-cookie").split(";")[0];
+}
 before(async () => {
   database = await openDatabase();
   const app = express();
@@ -13,6 +23,8 @@ before(async () => {
     const s = app.listen(0, "127.0.0.1", () => resolve(s));
   });
   base = "http://127.0.0.1:" + server.address().port + "/api/requests";
+  customer = await register("customer", "buyer@example.com");
+  worker = await register("worker", "provider@example.com");
 });
 after(async () => {
   if (server) await new Promise((resolve) => server.close(resolve));
@@ -21,7 +33,7 @@ after(async () => {
 function post(body) {
   return fetch(base, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { ...json, cookie: customer },
     body: JSON.stringify(body),
   });
 }
@@ -68,41 +80,179 @@ test("filters categories and counts actual linked quotes", async () => {
 });
 
 test("corrects the budget while preserving quotes, then deletes the request", async () => {
-  const [row] = await (await fetch(base + "?category=Cleaning")).json();
+  const row = await (
+    await post({
+      title: "Studio cleaning",
+      category: "Cleaning",
+      city: "Dubai",
+      budget: 500,
+    })
+  ).json();
+  await fetch(base + "/" + row.id + "/quotes", {
+    method: "POST",
+    headers: { ...json, cookie: worker },
+    body: JSON.stringify({ amount: 575 }),
+  });
   const url = base + "/" + row.id;
-  const patch = budget => fetch(url, {method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify({budget})});
-  assert.equal((await patch("-1")).status,422);
-  assert.equal((await patch("750")).status,200);
+  const patch = (budget) =>
+    fetch(url, {
+      method: "PATCH",
+      headers: { ...json, cookie: customer },
+      body: JSON.stringify({ budget }),
+    });
+  assert.equal((await patch("-1")).status, 422);
+  assert.equal((await patch("750")).status, 200);
   const [changed] = await (await fetch(base + "?category=Cleaning")).json();
-  assert.equal(changed.budget,"750.00");
-  assert.deepEqual(changed.quoteAmounts,row.quoteAmounts);
-  assert.equal((await fetch(url,{method:"DELETE"})).status,204);
-  assert.deepEqual(await (await fetch(base + "?category=Cleaning")).json(),[]);
-  assert.equal((await fetch(url,{method:"DELETE"})).status,404);
+  assert.equal(changed.budget, "750.00");
+  assert.deepEqual(changed.quoteAmounts, ["575.00"]);
+  assert.equal(
+    (await fetch(url, { method: "DELETE", headers: { cookie: customer } }))
+      .status,
+    204,
+  );
+  assert.equal(
+    (await (await fetch(base)).json()).some((item) => item.id === row.id),
+    false,
+  );
+  assert.equal(
+    (await fetch(url, { method: "DELETE", headers: { cookie: customer } }))
+      .status,
+    404,
+  );
 });
 
 test("workers can quote below, at, or above the customer offer", async () => {
-  const [job] = await (await fetch(base + "?category=Moving")).json();
-  const quote = amount => fetch(base + "/" + job.id + "/quotes", {
-    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({amount})
-  });
-  assert.equal((await quote(0)).status,422);
-  assert.equal((await quote(250)).status,201);
-  assert.equal((await quote(300)).status,201);
-  assert.equal((await quote(350)).status,201);
+  const job = await (
+    await post({
+      title: "Move a fridge",
+      category: "Moving",
+      city: "Dubai",
+      budget: 300,
+    })
+  ).json();
+  const quote = (amount) =>
+    fetch(base + "/" + job.id + "/quotes", {
+      method: "POST",
+      headers: { ...json, cookie: worker },
+      body: JSON.stringify({ amount }),
+    });
+  assert.equal((await quote(0)).status, 422);
+  assert.equal((await quote(250)).status, 201);
+  assert.equal((await quote(300)).status, 201);
+  assert.equal((await quote(350)).status, 201);
   const [updated] = await (await fetch(base + "?category=Moving")).json();
-  assert.deepEqual(updated.quoteAmounts,[...job.quoteAmounts, "250.00", "300.00", "350.00"]);
+  assert.deepEqual(updated.quoteAmounts, [
+    ...job.quoteAmounts,
+    "250.00",
+    "300.00",
+    "350.00",
+  ]);
 });
 
 test("deletes one of two equal offers and preserves the request", async () => {
-  const job = await (await post({title:"Move boxes", category:"Moving", budget:"300", city:"Dubai"})).json();
-  const submit = () => fetch(base + "/" + job.id + "/quotes", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({amount:250})});
+  const job = await (
+    await post({
+      title: "Move boxes",
+      category: "Moving",
+      budget: "300",
+      city: "Dubai",
+    })
+  ).json();
+  const submit = () =>
+    fetch(base + "/" + job.id + "/quotes", {
+      method: "POST",
+      headers: { ...json, cookie: worker },
+      body: JSON.stringify({ amount: 250 }),
+    });
   const first = await (await submit()).json();
   const second = await (await submit()).json();
-  const remove = id => fetch(new URL("/api/quotes/" + id, base), {method:"DELETE"});
-  assert.equal((await remove(first.id)).status,204);
-  const saved = (await (await fetch(base)).json()).find(row => row.id === job.id);
-  assert.deepEqual(saved.quotes,[{id:second.id,amount:"250.00"}]);
-  assert.equal(saved.quoteCount,1);
-  assert.equal((await remove(first.id)).status,404);
+  const remove = (id) =>
+    fetch(new URL("/api/quotes/" + id, base), {
+      method: "DELETE",
+      headers: { cookie: worker },
+    });
+  assert.equal((await remove(first.id)).status, 204);
+  const saved = (await (await fetch(base)).json()).find(
+    (row) => row.id === job.id,
+  );
+  assert.deepEqual(saved.quotes, [
+    {
+      id: second.id,
+      amount: "250.00",
+      workerId: second.workerId,
+      accepted: false,
+    },
+  ]);
+  assert.equal(saved.quoteCount, 1);
+  assert.equal((await remove(first.id)).status, 404);
+});
+
+test("only the owner can award a job and only the worker can withdraw their own open quote", async () => {
+  const other = await register("customer", "second@example.com");
+  const rival = await register("worker", "another@example.com");
+  const job = await (
+    await post({
+      title: "Hang a mirror",
+      city: "Dubai",
+      budget: 200,
+      category: "Maintenance",
+    })
+  ).json();
+  const url = base + "/" + job.id;
+  const bid = (cookie) =>
+    fetch(url + "/quotes", {
+      method: "POST",
+      headers: { ...json, cookie },
+      body: JSON.stringify({ amount: 225 }),
+    });
+  assert.equal((await bid(customer)).status, 403);
+  const offer = await (await bid(worker)).json();
+  const approve = (cookie) =>
+    fetch(url + "/accept", {
+      method: "POST",
+      headers: { ...json, cookie },
+      body: JSON.stringify({ quoteId: offer.id }),
+    });
+  const withdraw = (cookie) =>
+    fetch(new URL("/api/quotes/" + offer.id, base), {
+      method: "DELETE",
+      headers: { cookie },
+    });
+  assert.equal((await withdraw(rival)).status, 404);
+  assert.equal((await approve(other)).status, 409);
+  assert.equal(
+    (await fetch(url, { method: "DELETE", headers: { cookie: other } })).status,
+    404,
+  );
+  assert.equal((await approve(customer)).status, 204);
+  assert.equal((await bid(rival)).status, 409);
+  assert.equal((await withdraw(worker)).status, 404);
+  assert.equal(
+    (await fetch(url, { method: "DELETE", headers: { cookie: customer } }))
+      .status,
+    404,
+  );
+  const saved = (await (await fetch(base)).json()).find(
+    (item) => item.id === job.id,
+  );
+  assert.equal(saved.quotes[0].accepted, true);
+});
+
+test("login checks credentials and logout invalidates the session", async () => {
+  assert.equal((await fetch(base, { method: "POST" })).status, 401);
+  const login = (password) =>
+    fetch(new URL("/api/login", base), {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({ email: "buyer@example.com", password }),
+    });
+  assert.equal((await login("wrong-password")).status, 401);
+  const response = await login("sample-password");
+  assert.equal(response.status, 200);
+  const headers = { cookie: response.headers.get("set-cookie").split(";")[0] };
+  const session = async () =>
+    (await fetch(new URL("/api/session", base), { headers })).json();
+  assert.equal((await session()).role, "customer");
+  await fetch(new URL("/api/logout", base), { method: "POST", headers });
+  assert.equal(await session(), null);
 });

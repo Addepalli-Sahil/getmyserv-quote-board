@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import categories from "../shared/categories.json";
+import Portal, { type Account } from "./portal";
 import RequestActions from "./request-actions";
 
 type Entry = {
@@ -11,7 +12,13 @@ type Entry = {
   budget: string;
   city: string;
   quoteCount: number;
-  quotes: {id:number; amount:string}[];
+  customerId: number | null;
+  quotes: {
+    id: number;
+    amount: string;
+    workerId: number | null;
+    accepted: boolean;
+  }[];
 };
 type Fields = Record<string, string>;
 const currency = new Intl.NumberFormat("en-AE", { maximumFractionDigits: 2 });
@@ -24,6 +31,31 @@ const symbols: Record<string, string> = {
   Moving: "⇄",
 };
 export default function Board() {
+  const [account, setAccount] = useState<Account | null>(null);
+  const [mine, setMine] = useState(false);
+  const worker = account?.role === "worker";
+  useEffect(() => {
+    fetch("/api/session")
+      .then((r) => r.json())
+      .then((user) => {
+        if (user?.id) setAccount(user);
+      })
+      .catch(() => setStatus("Please refresh to check your session."));
+  }, []);
+  async function act(path: string, quoteId?: number) {
+    try {
+      const response = await fetch("/api/" + path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ quoteId }),
+      });
+      if (!response.ok) throw Error((await response.json()).message);
+      if (path === "logout") window.location.reload();
+      else refresh((n) => n + 1);
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : "Try again.");
+    }
+  }
   const [rows, setRows] = useState<Entry[]>([]);
   const [filter, setFilter] = useState("");
   const [revision, refresh] = useState(0);
@@ -34,12 +66,17 @@ export default function Board() {
   const [saving, setSaving] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
   const titleInput = useRef<HTMLInputElement>(null);
-  async function removeQuote(id:number, amount:string, title:string) {
-    if (!window.confirm("Delete the AED " + amount + " quote for “" + title + "”?")) return;
+  async function removeQuote(id: number, amount: string, title: string) {
+    if (
+      !window.confirm(
+        "Delete the AED " + amount + " quote for “" + title + "”?",
+      )
+    )
+      return;
     try {
-      const response = await fetch("/api/quotes/" + id, {method:"DELETE"});
+      const response = await fetch("/api/quotes/" + id, { method: "DELETE" });
       if (!response.ok && response.status !== 404) throw new Error();
-      refresh(n => n + 1);
+      refresh((n) => n + 1);
     } catch {
       window.alert("Could not delete the quote. Please try again.");
     }
@@ -102,6 +139,12 @@ export default function Board() {
       setSaving(false);
     }
   }
+  const visible = rows.filter((row) => {
+    if (!mine) return true;
+    return worker
+      ? row.quotes.some((q) => q.workerId === account?.id)
+      : row.customerId === account?.id;
+  });
   function fieldProps(key: string) {
     return {
       name: key,
@@ -129,7 +172,16 @@ export default function Board() {
             Quote Desk
           </a>
           <span className="region">
-            <i /> UAE workspace
+            {account ? (
+              <>
+                {worker ? "Worker" : "Customer"}{" "}
+                <button className="signout" onClick={() => act("logout")}>
+                  Sign out
+                </button>
+              </>
+            ) : (
+              "UAE workspace"
+            )}
           </span>
         </div>
       </header>
@@ -141,15 +193,17 @@ export default function Board() {
             </h1>
             <p>Find local service requests or post one of your own.</p>
           </div>
-          <button
-            className="jump"
-            onClick={() => {
-              setFocusMode(true);
-              titleInput.current?.focus();
-            }}
-          >
-            New request <span>↗</span>
-          </button>
+          {account?.role === "customer" && (
+            <button
+              className="jump"
+              onClick={() => {
+                setFocusMode(true);
+                titleInput.current?.focus();
+              }}
+            >
+              New request <span>↗</span>
+            </button>
+          )}
         </section>
         <div className="columns">
           <section aria-label="Request list">
@@ -166,6 +220,16 @@ export default function Board() {
                 ))}
               </select>
             </div>
+            {account && (
+              <div className="scope">
+                <button aria-pressed={!mine} onClick={() => setMine(false)}>
+                  All requests
+                </button>
+                <button aria-pressed={mine} onClick={() => setMine(true)}>
+                  {worker ? "My quotes" : "My jobs"}
+                </button>
+              </div>
+            )}
             <div aria-live="polite" aria-busy={loading}>
               {loading ? (
                 <p>Loading requests…</p>
@@ -174,117 +238,200 @@ export default function Board() {
                   {listError}{" "}
                   <button onClick={() => refresh((n) => n + 1)}>Retry</button>
                 </p>
-              ) : rows.length === 0 ? (
+              ) : visible.length === 0 ? (
                 <p>No requests in this category yet.</p>
               ) : (
-                rows.map((row) => (
-                  <article key={row.id}>
-                    <div
-                      className={"icon " + row.category.toLowerCase()}
-                      aria-hidden="true"
-                    >
-                      {symbols[row.category]}
-                    </div>
-                    <div className="details">
-                      <span className="category">{row.category}</span>
-                      <h3>{row.title}</h3>
-                      <div className="meta">
-                        <span>{row.city}</span>
-                        <i />{" "}
-                        {row.quoteCount === 0 ? (
-                          <span>No quotes yet</span>
-                        ) : (
-                          <details className="quotes">
-                            <summary>View {row.quoteCount} {row.quoteCount === 1 ? "quote" : "quotes"}</summary>
-                            <ul>
-                              {row.quotes.map((quote, index) => (
-                                <li key={quote.id}>Worker quote {index + 1} · AED {currency.format(Number(quote.amount))}{" "}
-                                  <button className="remove-quote" onClick={() => removeQuote(quote.id, quote.amount, row.title)}>Delete quote</button>
-                                </li>
-                              ))}
-                            </ul>
-                          </details>
-                        )}
+                visible.map((row) => {
+                  const own = account?.id === row.customerId;
+                  const winner = row.quotes.find((q) => q.accepted);
+                  return (
+                    <article key={row.id}>
+                      <div
+                        className={"icon " + row.category.toLowerCase()}
+                        aria-hidden="true"
+                      >
+                        {symbols[row.category]}
                       </div>
-                    </div>
-                    <strong className="amount">
-                      <span className="budget-label">Customer offer</span>
-                      <small>AED</small> {currency.format(Number(row.budget))}
-                    </strong>
-                    <RequestActions id={row.id} budget={row.budget} title={row.title}
-                      onSaved={() => refresh(n => n + 1)} />
-                  </article>
-                ))
+                      <div className="details">
+                        <span className="category">{row.category}</span>
+                        <h3>{row.title}</h3>
+                        <div className="state">
+                          {!row.customerId
+                            ? "Sample request"
+                            : winner
+                              ? winner.workerId === account?.id
+                                ? "You got this job"
+                                : "Job awarded"
+                              : own
+                                ? "Your job"
+                                : "Open for quotes"}
+                        </div>
+                        <div className="meta">
+                          <span>{row.city}</span>
+                          <i />{" "}
+                          {row.quoteCount === 0 ? (
+                            <span>No quotes yet</span>
+                          ) : (
+                            <details className="quotes">
+                              <summary>
+                                View {row.quoteCount}{" "}
+                                {row.quoteCount === 1 ? "quote" : "quotes"}
+                              </summary>
+                              <ul>
+                                {row.quotes.map((quote, index) => (
+                                  <li key={quote.id}>
+                                    Worker quote {index + 1} · AED{" "}
+                                    {currency.format(Number(quote.amount))}{" "}
+                                    {quote.accepted && (
+                                      <strong>Accepted</strong>
+                                    )}
+                                    {quote.workerId === account?.id && (
+                                      <strong> Your quote </strong>
+                                    )}
+                                    {own && !winner && (
+                                      <button
+                                        className="accept"
+                                        onClick={() => {
+                                          if (
+                                            window.confirm(
+                                              "Award this job for AED " +
+                                                quote.amount +
+                                                "? This closes bidding.",
+                                            )
+                                          )
+                                            void act(
+                                              "requests/" + row.id + "/accept",
+                                              quote.id,
+                                            );
+                                        }}
+                                      >
+                                        Accept quote
+                                      </button>
+                                    )}
+                                    {!winner &&
+                                      quote.workerId === account?.id && (
+                                        <button
+                                          className="remove-quote"
+                                          onClick={() =>
+                                            removeQuote(
+                                              quote.id,
+                                              quote.amount,
+                                              row.title,
+                                            )
+                                          }
+                                        >
+                                          Delete quote
+                                        </button>
+                                      )}
+                                  </li>
+                                ))}
+                              </ul>
+                            </details>
+                          )}
+                        </div>
+                      </div>
+                      <strong className="amount">
+                        <span className="budget-label">Customer offer</span>
+                        <small>AED</small> {currency.format(Number(row.budget))}
+                      </strong>
+                      {!winner && row.customerId && (own || worker) && (
+                        <RequestActions
+                          worker={worker}
+                          id={row.id}
+                          budget={row.budget}
+                          title={row.title}
+                          onSaved={() => refresh((n) => n + 1)}
+                        />
+                      )}
+                    </article>
+                  );
+                })
               )}
             </div>
           </section>
-          <aside>
-            <div className="formhead">
-              <span aria-hidden="true" className="plus">
-                ＋
-              </span>
-              <h2>Post a request</h2>
-            </div>
-            <form
-              noValidate
-              onSubmit={submit}
-              onChange={() => {
-                if (status) setStatus("");
-              }}
-            >
-              <label>
-                Request title
-                <input
-                  ref={titleInput}
-                  {...fieldProps("title")}
-                  placeholder="e.g. Design a restaurant menu"
-                  maxLength={100}
-                  onBlur={() => setFocusMode(false)}
-                  className={focusMode ? "highlight" : ""}
-                />
-                {error("title")}
-              </label>
-              <label>
-                Category
-                <select {...fieldProps("category")} defaultValue="">
-                  <option value="" disabled>
-                    Select a category
-                  </option>
-                  {categories.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-                {error("category")}
-              </label>
-              <label>
-                Your offered budget (AED)
-                <input
-                  {...fieldProps("budget")}
-                  inputMode="decimal"
-                  placeholder="e.g. 2500"
-                />
-                {error("budget")}
-              </label>
-              <label>
-                City
-                <input
-                  {...fieldProps("city")}
-                  placeholder="e.g. Dubai"
-                  maxLength={60}
-                />
-                {error("city")}
-              </label>
-              <button className="submit" disabled={saving}>
-                {saving ? "Posting…" : "Post request"}{" "}
-                <span aria-hidden="true">→</span>
+          {!account ? (
+            <Portal />
+          ) : worker ? (
+            <aside>
+              <h2>Find work</h2>
+              <p>{account.email}</p>
+              <p>
+                Choose an open job and submit your price. Check My quotes to see
+                which jobs you’ve won.
+              </p>
+              <button className="submit" onClick={() => refresh((n) => n + 1)}>
+                Refresh jobs
               </button>
-              {status && (
-                <p role="status" className="status">
-                  {status}
-                </p>
-              )}
-            </form>
-          </aside>
+            </aside>
+          ) : (
+            <aside>
+              <div className="formhead">
+                <span aria-hidden="true" className="plus">
+                  ＋
+                </span>
+                <h2>Post a request</h2>
+              </div>
+              <form
+                noValidate
+                onSubmit={submit}
+                onChange={() => {
+                  if (status) setStatus("");
+                }}
+              >
+                <label>
+                  Request title
+                  <input
+                    ref={titleInput}
+                    {...fieldProps("title")}
+                    placeholder="e.g. Design a restaurant menu"
+                    maxLength={100}
+                    onBlur={() => setFocusMode(false)}
+                    className={focusMode ? "highlight" : ""}
+                  />
+                  {error("title")}
+                </label>
+                <label>
+                  Category
+                  <select {...fieldProps("category")} defaultValue="">
+                    <option value="" disabled>
+                      Select a category
+                    </option>
+                    {categories.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                  {error("category")}
+                </label>
+                <label>
+                  Your offered budget (AED)
+                  <input
+                    {...fieldProps("budget")}
+                    inputMode="decimal"
+                    placeholder="e.g. 2500"
+                  />
+                  {error("budget")}
+                </label>
+                <label>
+                  City
+                  <input
+                    {...fieldProps("city")}
+                    placeholder="e.g. Dubai"
+                    maxLength={60}
+                  />
+                  {error("city")}
+                </label>
+                <button className="submit" disabled={saving}>
+                  {saving ? "Posting…" : "Post request"}{" "}
+                  <span aria-hidden="true">→</span>
+                </button>
+                {status && (
+                  <p role="status" className="status">
+                    {status}
+                  </p>
+                )}
+              </form>
+            </aside>
+          )}
         </div>
       </main>
     </>

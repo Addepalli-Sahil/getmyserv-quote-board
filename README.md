@@ -1,6 +1,12 @@
-﻿# Quote Desk
+# Quote Desk
 
 A mobile-friendly board for requesting local services in the UAE. Browse requests, filter by service category, and post a title, budget in AED, category, and city. Six fictional requests show how the board handles zero, one, or several quotes.
+
+## Try both account types
+
+Use **Create account** with a fictional email and a password of 10–128 characters. Choose Customer to post a job. In a private browser window, register a Worker with a different sample email. Quote the new job, then refresh the customer window and expand the quotes. Choose **Accept quote** to award the job. Refresh **My quotes** in the worker window to see the result. Awarding a job closes it to further bids and edits.
+
+The board is public. Pre-existing jobs without account ownership are read-only examples. Use sample data only. Sessions use an HTTP-only cookie for seven days. Set SECURE_COOKIES=true behind an HTTPS reverse proxy.
 
 ## Run locally
 
@@ -61,7 +67,7 @@ npm run build
 npm run typecheck
 ```
 
-Six integration tests start Express on a temporary port and exercise an isolated in-memory PostgreSQL database. They check successful creation and listing, field validation without a database write, and category filtering with the correct quote count.
+Integration tests start Express on a temporary port and exercise an isolated in-memory PostgreSQL database. They check successful creation and listing, field validation without a database write, and category filtering with the correct quote count.
 
 ## AI disclosure
 
@@ -69,7 +75,7 @@ OpenAI Codex assisted with the interface, API, database setup, sample data, auto
 
 ## Correct or remove a request
 
-Choose **Edit budget** on a card to correct its AED amount. Existing offers stay attached. Choose **Delete** and confirm to permanently remove the request and its quotes. This shared sample board has no account-based ownership checks.
+Choose **Edit budget** on a card to correct its AED amount. Existing offers stay attached. Choose **Delete** and confirm to permanently remove the request and its quotes. Only the customer who posted an open job can edit or remove it.
 
 - PATCH `/api/requests/:id` accepts a JSON object with a budget field.
 - DELETE `/api/requests/:id` removes the request and linked quotes together and returns HTTP 204.
