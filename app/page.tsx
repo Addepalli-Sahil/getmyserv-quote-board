@@ -163,7 +163,17 @@ export default function Board() {
       )
     );
   }
-  if (!account) return <main className="wrap" style={{maxWidth:440,paddingTop:48}}><h1>Quote Desk</h1><Portal /></main>;
+  if (!account) return (
+    <main className="entry">
+      <section className="entry-brand">
+        <div className="brand"><b className="logo" aria-hidden="true">Q</b> Quote Desk</div>
+        <div><h1>Local jobs.<br/>Private quotes.</h1>
+        <p>Post a service request, compare offers and choose a worker. Looking for work? Browse open jobs and send your price.</p></div>
+        <div className="entry-art" aria-hidden="true"><i/><i/><i/></div>
+      </section>
+      <Portal />
+    </main>
+  );
   return (
     <>
       <header>
@@ -192,9 +202,9 @@ export default function Board() {
         <section className="hero">
           <div>
             <h1>
-              Request board<span>.</span>
+              {worker ? "Find work" : "Request board"}<span>.</span>
             </h1>
-            <p>Find local service requests or post one of your own.</p>
+            <p>{worker ? "Browse jobs and track your submitted quotes." : "Post jobs, compare private quotes and award the work."}</p>
           </div>
           {account?.role === "customer" && (
             <button
@@ -242,7 +252,7 @@ export default function Board() {
                   <button onClick={() => refresh((n) => n + 1)}>Retry</button>
                 </p>
               ) : visible.length === 0 ? (
-                <p>No requests in this category yet.</p>
+                <p>{mine ? (worker ? "Your submitted quotes will appear here." : "Your posted jobs will appear here.") : "No requests in this category yet."}</p>
               ) : (
                 visible.map((row) => {
                   const own = account?.id === row.customerId;
@@ -269,7 +279,7 @@ export default function Board() {
                         </div>
                         <div className="meta">
                           <span>{row.city}</span>
-                          <i />{" "}
+                          {(own || (worker && mine)) && <i />}
                           {!own && !(worker && mine) ? null : row.quoteCount === 0 ? (
                             <span>No quotes yet</span>
                           ) : (

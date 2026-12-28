@@ -506,3 +506,24 @@ aside p {
     grid-row: 1;
   }
 }
+
+:root {--ink:#172e33;--teal:#0c655d;--line:#d3e1de}
+body {background:#f2f6f5;color:var(--ink);font-family:"Segoe UI",Arial,sans-serif}
+header,.entry-brand {background:#123d40;color:#fff}
+.entry {width:min(960px,92%);margin:clamp(24px,9vh,100px) auto;display:grid;grid-template-columns:1.05fr 1fr;border-radius:22px;overflow:hidden;background:white;box-shadow:0 18px 60px #183f4015;border:1px solid var(--line)}
+.entry-brand {position:relative;overflow:hidden;display:flex;flex-direction:column;gap:64px;padding:44px 40px 120px}
+.entry-brand h1 {font:normal clamp(42px,5.5vw,68px)/1 Georgia,serif;letter-spacing:-2.5px;margin:0}
+.entry-brand p {line-height:1.65;color:#d6e9e6;max-width:36ch}
+.entry-art {position:absolute;bottom:-95px;right:-16px;width:260px;height:205px;transform:rotate(-18deg);pointer-events:none}
+.entry-art i {position:absolute;inset:0;border:1px solid #71a4a0;border-radius:28px}
+.entry-art i:nth-child(2){inset:18px -18px -18px 18px}.entry-art i:nth-child(3){inset:36px -36px -36px 36px}
+.entry #portal {align-self:center;background:#fff;border:0;padding:42px;box-shadow:none}
+.entry #portal h2 {font-size:36px}.entry #portal p {color:#526568}
+.hero h1,.amount {color:var(--ink)}.hero h1 span {color:var(--teal)}
+.hero {border-color:var(--line)}.jump,.scope button[aria-pressed=true],.submit {background:var(--teal);color:white}
+aside {border:1px solid var(--line);border-top:4px solid var(--teal);background:white;box-shadow:0 5px 20px #243d3e09}
+article {border-color:var(--line);border-radius:14px;box-shadow:0 2px 8px #163e3c07}
+.details .state {display:inline-block;background:#edf5ef;color:#265742;border-radius:4px;padding:2px 6px;font-size:11px;margin-bottom:5px}
+.scope {gap:4px}.scope button {background:#e3ecea}.request-actions button:first-child {color:var(--teal);border-color:#aac8bf}
+.signout {color:white}.submit:hover,.jump:hover {background:#094c47}
+@media(max-width:700px){.entry{grid-template-columns:1fr;margin:20px auto}.entry-brand{gap:22px;padding:24px}.entry-brand h1{font-size:40px}.entry-brand h1 br{display:none}.entry-brand h1 br:after{content:" "}.entry-brand p{margin:10px 0 0}.entry-art{display:none}.entry #portal{padding:26px}.columns{width:100%}}
