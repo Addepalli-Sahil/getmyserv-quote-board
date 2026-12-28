@@ -30,7 +30,7 @@ export default function RequestActions({id, budget, title, onSaved}: {
       <button onClick={() => {setAmount(budget); setMode("edit");}}>Edit budget</button>
       <button className="danger" onClick={() => setMode("delete")}>Delete</button>
     </> : <form onSubmit={e => {e.preventDefault(); void save();}}>
-      {mode !== "delete" ? <label>{mode === "quote" ? "Your quote (minimum AED " + budget + ")" : "New budget (AED)"}
+      {mode !== "delete" ? <label>{mode === "quote" ? "Your quote (AED)" : "New budget (AED)"}
         <input autoFocus inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)}/>
       </label> : <p>Delete “{title}” and all its quotes? This is permanent.</p>}
       <button className={mode === "delete" ? "danger" : ""} disabled={busy}>
